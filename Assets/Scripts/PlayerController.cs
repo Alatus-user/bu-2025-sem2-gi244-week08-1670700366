@@ -1,8 +1,15 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
+    public AudioClip jumpSound;
+    public AudioClip crashSound;
+    public GameObject fxExplosionParticle;
+    public ParticleSystem fxDirt;
+    public Animator anim;
     public float jumpForce = 10f;
     public float gravityMultiplier = 1f;
     public bool gameOver = false;
@@ -29,6 +36,7 @@ public class PlayerController : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
+        anim.SetFloat("Speed_f", 1.0f);
         Physics.gravity *= gravityMultiplier;
     }
 
@@ -37,13 +45,17 @@ public class PlayerController : MonoBehaviour
     {
         if (gameOver)
         {
+            
             return;
         }
 
         if (jumpAction.triggered && isOnGround)
         {
+            audioSource.PlayOneShot(jumpSound);
             rb.AddForce(jumpForce * Vector3.up, ForceMode.Impulse);
             isOnGround = false;
+            anim.SetTrigger("Jump_trig");
+            fxDirt.Stop();
         }
     }
 
@@ -52,10 +64,16 @@ public class PlayerController : MonoBehaviour
         if (collision.gameObject.CompareTag("Ground"))
         {
             isOnGround = true;
+            fxDirt.Play();
         }
         else if (collision.gameObject.CompareTag("Obstacle"))
         {
+            anim.SetBool("Death_b", true);
+            anim.SetInteger("DeathType_int", 1);
             Debug.Log("Game Over!");
+            fxDirt.Stop();
+            Instantiate(fxExplosionParticle, transform.position,Quaternion.identity);
+            audioSource.PlayOneShot(crashSound);
             gameOver = true;
         }
     }
